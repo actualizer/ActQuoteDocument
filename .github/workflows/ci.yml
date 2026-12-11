@@ -30,6 +30,17 @@ jobs:
               - message: "deprecated"
           YAML
 
+      # Static-only finding against the oldest supported Shopware; runtime is unaffected.
+      - name: Ignore version-dependent typing on the lowest Shopware
+        if: matrix.check-against == 'lowest'
+        run: |
+          cat >> .shopware-extension.yml <<'YAML'
+              # AbstractNumberRangeValueGenerator exists from 6.7.12.0 on; services.php injects it
+              # only when it exists, the constructor accepts the older interface as well.
+              - message: "AbstractNumberRangeValueGenerator"
+                path: src/Renderer/QuoteRenderer.php
+          YAML
+
       - name: shopware-cli extension validate
         uses: shopware/github-actions/extension-verifier@main
         with:

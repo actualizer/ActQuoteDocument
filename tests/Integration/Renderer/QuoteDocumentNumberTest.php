@@ -13,7 +13,7 @@ use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\Test\Integration\Traits\OrderFixture;
 
 /**
- * A document number entered when the quote is created is used as given.
+ * A document number entered when the quote is created is used as given; without one the number range provides it.
  */
 final class QuoteDocumentNumberTest extends TestCase
 {
@@ -31,7 +31,12 @@ final class QuoteDocumentNumberTest extends TestCase
         self::assertSame('0', $this->renderQuoteNumber('0'));
     }
 
-    private function renderQuoteNumber(string $documentNumber): string
+    public function testNumberRangeProvidesTheNumberWhenNoneIsGiven(): void
+    {
+        self::assertMatchesRegularExpression('/^\d+$/', $this->renderQuoteNumber(null));
+    }
+
+    private function renderQuoteNumber(?string $documentNumber): string
     {
         $context = Context::createDefaultContext();
         $orderId = Uuid::randomHex();
@@ -42,7 +47,10 @@ final class QuoteDocumentNumberTest extends TestCase
             new DocumentGenerateOperation(
                 $orderId,
                 HtmlRenderer::FILE_EXTENSION,
-                ['documentNumber' => $documentNumber, 'fileTypes' => [HtmlRenderer::FILE_EXTENSION]],
+                array_filter(
+                    ['documentNumber' => $documentNumber, 'fileTypes' => [HtmlRenderer::FILE_EXTENSION]],
+                    static fn (mixed $value): bool => $value !== null
+                ),
                 null,
                 false,
                 true
